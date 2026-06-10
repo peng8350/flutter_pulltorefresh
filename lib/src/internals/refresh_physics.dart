@@ -5,13 +5,12 @@
  */
 // ignore_for_file: INVALID_USE_OF_PROTECTED_MEMBER
 // ignore_for_file: INVALID_USE_OF_VISIBLE_FOR_TESTING_MEMBER
-import 'package:flutter/physics.dart';
-import 'package:flutter/rendering.dart';
-import 'package:flutter/widgets.dart';
-import 'dart:math' as math;
+import "dart:math" as math;
 
-import 'package:pull_to_refresh/pull_to_refresh.dart';
-import 'package:pull_to_refresh/src/internals/slivers.dart';
+import "package:flutter/rendering.dart";
+import "package:flutter/widgets.dart";
+import "package:pull_to_refresh/pull_to_refresh.dart";
+import "package:pull_to_refresh/src/internals/slivers.dart";
 
 /// a scrollPhysics for config refresh scroll effect,enable viewport out of edge whatever physics it is
 /// in [ClampingScrollPhysics], it doesn't allow to flip out of edge,but in RefreshPhysics,it will allow to do that,
@@ -37,34 +36,35 @@ class RefreshPhysics extends ScrollPhysics {
   RenderViewport? viewportRender;
 
   /// Creates scroll physics that bounce back from the edge.
-  RefreshPhysics(
-      {ScrollPhysics? parent,
-      this.updateFlag,
-      this.maxUnderScrollExtent,
-      this.springDescription,
-      this.controller,
-      this.dragSpeedRatio,
-      this.topHitBoundary,
-      this.bottomHitBoundary,
-      this.enableScrollWhenRefreshCompleted,
-      this.enableScrollWhenTwoLevel,
-      this.maxOverScrollExtent})
-      : super(parent: parent);
+  RefreshPhysics({
+    ScrollPhysics? parent,
+    this.updateFlag,
+    this.maxUnderScrollExtent,
+    this.springDescription,
+    this.controller,
+    this.dragSpeedRatio,
+    this.topHitBoundary,
+    this.bottomHitBoundary,
+    this.enableScrollWhenRefreshCompleted,
+    this.enableScrollWhenTwoLevel,
+    this.maxOverScrollExtent,
+  }) : super(parent: parent);
 
   @override
   RefreshPhysics applyTo(ScrollPhysics? ancestor) {
     return RefreshPhysics(
-        parent: buildParent(ancestor),
-        updateFlag: updateFlag,
-        springDescription: springDescription,
-        dragSpeedRatio: dragSpeedRatio,
-        enableScrollWhenTwoLevel: enableScrollWhenTwoLevel,
-        topHitBoundary: topHitBoundary,
-        bottomHitBoundary: bottomHitBoundary,
-        controller: controller,
-        enableScrollWhenRefreshCompleted: enableScrollWhenRefreshCompleted,
-        maxUnderScrollExtent: maxUnderScrollExtent,
-        maxOverScrollExtent: maxOverScrollExtent);
+      parent: buildParent(ancestor),
+      updateFlag: updateFlag,
+      springDescription: springDescription,
+      dragSpeedRatio: dragSpeedRatio,
+      enableScrollWhenTwoLevel: enableScrollWhenTwoLevel,
+      topHitBoundary: topHitBoundary,
+      bottomHitBoundary: bottomHitBoundary,
+      controller: controller,
+      enableScrollWhenRefreshCompleted: enableScrollWhenRefreshCompleted,
+      maxUnderScrollExtent: maxUnderScrollExtent,
+      maxOverScrollExtent: maxOverScrollExtent,
+    );
   }
 
   RenderViewport? findViewport(BuildContext? context) {
@@ -86,7 +86,6 @@ class RefreshPhysics extends ScrollPhysics {
 
   @override
   bool shouldAcceptUserOffset(ScrollMetrics position) {
-    // TODO: implement shouldAcceptUserOffset
     if (parent is NeverScrollableScrollPhysics) {
       return false;
     }
@@ -98,7 +97,6 @@ class RefreshPhysics extends ScrollPhysics {
   // will lead to whether the newPhysics should replace oldPhysics,If flutter can provide a method such as "shouldUpdate",
   // It can work perfectly.
   @override
-  // TODO: implement runtimeType
   Type get runtimeType {
     if (updateFlag == 0) {
       return RefreshPhysics;
@@ -109,39 +107,53 @@ class RefreshPhysics extends ScrollPhysics {
 
   @override
   double applyPhysicsToUserOffset(ScrollMetrics position, double offset) {
-    // TODO: implement applyPhysicsToUserOffset
-    viewportRender ??=
-        findViewport(controller!.position?.context.storageContext);
-    if (controller!.headerMode!.value == RefreshStatus.twoLeveling) {
+    final RefreshController? currentController = controller;
+    final ScrollPhysics? parentPhysics = parent;
+    final RefreshStatus? headerStatus = currentController?.headerMode?.value;
+    if (currentController == null ||
+        parentPhysics == null ||
+        headerStatus == null) {
+      return super.applyPhysicsToUserOffset(position, offset);
+    }
+    viewportRender ??= findViewport(
+      currentController.position?.context.storageContext,
+    );
+    if (headerStatus == RefreshStatus.twoLeveling) {
       if (offset > 0.0) {
-        return parent!.applyPhysicsToUserOffset(position, offset);
+        return parentPhysics.applyPhysicsToUserOffset(position, offset);
       }
     } else {
       if ((offset > 0.0 &&
               viewportRender?.firstChild is! RenderSliverRefresh) ||
           (offset < 0 && viewportRender?.lastChild is! RenderSliverLoading)) {
-        return parent!.applyPhysicsToUserOffset(position, offset);
+        return parentPhysics.applyPhysicsToUserOffset(position, offset);
       }
     }
-    if (position.outOfRange ||
-        controller!.headerMode!.value == RefreshStatus.twoLeveling) {
-      final double overscrollPastStart =
-          math.max(position.minScrollExtent - position.pixels, 0.0);
+    if (position.outOfRange || headerStatus == RefreshStatus.twoLeveling) {
+      final double overscrollPastStart = math.max(
+        position.minScrollExtent - position.pixels,
+        0.0,
+      );
       final double overscrollPastEnd = math.max(
-          position.pixels -
-              (controller!.headerMode!.value == RefreshStatus.twoLeveling
-                  ? 0.0
-                  : position.maxScrollExtent),
-          0.0);
-      final double overscrollPast =
-          math.max(overscrollPastStart, overscrollPastEnd);
-      final bool easing = (overscrollPastStart > 0.0 && offset < 0.0) ||
+        position.pixels -
+            (headerStatus == RefreshStatus.twoLeveling
+                ? 0.0
+                : position.maxScrollExtent),
+        0.0,
+      );
+      final double overscrollPast = math.max(
+        overscrollPastStart,
+        overscrollPastEnd,
+      );
+      final bool easing =
+          (overscrollPastStart > 0.0 && offset < 0.0) ||
           (overscrollPastEnd > 0.0 && offset > 0.0);
 
       final double friction = easing
           // Apply less resistance when easing the overscroll vs tensioning.
           ? frictionFactor(
-              (overscrollPast - offset.abs()) / position.viewportDimension)
+              (overscrollPast - offset.abs()) / position.viewportDimension,
+            )
           : frictionFactor(overscrollPast / position.viewportDimension);
       final double direction = offset.sign;
       return direction *
@@ -152,7 +164,10 @@ class RefreshPhysics extends ScrollPhysics {
   }
 
   static double _applyFriction(
-      double extentOutside, double absDelta, double gamma) {
+    double extentOutside,
+    double absDelta,
+    double gamma,
+  ) {
     assert(absDelta > 0);
     double total = 0.0;
     if (extentOutside > 0) {
@@ -169,28 +184,41 @@ class RefreshPhysics extends ScrollPhysics {
 
   @override
   double applyBoundaryConditions(ScrollMetrics position, double value) {
+    final RefreshController? currentController = controller;
+    final ScrollPhysics? parentPhysics = parent;
+    final RefreshStatus? headerStatus = currentController?.headerMode?.value;
+    if (currentController == null ||
+        parentPhysics == null ||
+        headerStatus == null) {
+      return super.applyBoundaryConditions(position, value);
+    }
+    final double maxOver = maxOverScrollExtent ?? double.infinity;
+    final double maxUnder = maxUnderScrollExtent ?? double.infinity;
+    final double topBoundaryLimit = topHitBoundary ?? double.infinity;
+    final double bottomBoundaryLimit = bottomHitBoundary ?? double.infinity;
     final ScrollPosition scrollPosition = position as ScrollPosition;
-    viewportRender ??=
-        findViewport(controller!.position?.context.storageContext);
-    bool notFull = position.minScrollExtent == position.maxScrollExtent;
+    viewportRender ??= findViewport(
+      currentController.position?.context.storageContext,
+    );
+    final bool notFull = position.minScrollExtent == position.maxScrollExtent;
     final bool enablePullDown = viewportRender == null
         ? false
         : viewportRender!.firstChild is RenderSliverRefresh;
     final bool enablePullUp = viewportRender == null
         ? false
         : viewportRender!.lastChild is RenderSliverLoading;
-    if (controller!.headerMode!.value == RefreshStatus.twoLeveling) {
+    if (headerStatus == RefreshStatus.twoLeveling) {
       if (position.pixels - value > 0.0) {
-        return parent!.applyBoundaryConditions(position, value);
+        return parentPhysics.applyBoundaryConditions(position, value);
       }
     } else {
       if ((position.pixels - value > 0.0 && !enablePullDown) ||
           (position.pixels - value < 0 && !enablePullUp)) {
-        return parent!.applyBoundaryConditions(position, value);
+        return parentPhysics.applyBoundaryConditions(position, value);
       }
     }
     double topExtra = 0.0;
-    double? bottomExtra = 0.0;
+    double bottomExtra = 0.0;
     if (enablePullDown) {
       final RenderSliverRefresh sliverHeader =
           viewportRender!.firstChild as RenderSliverRefresh;
@@ -201,45 +229,44 @@ class RefreshPhysics extends ScrollPhysics {
     if (enablePullUp) {
       final RenderSliverLoading? sliverFooter =
           viewportRender!.lastChild as RenderSliverLoading?;
-      bottomExtra = (!notFull && sliverFooter!.geometry!.scrollExtent != 0) ||
+      final BuildContext? storageContext =
+          currentController.position?.context.storageContext;
+      final RefreshConfiguration? conf = storageContext == null
+          ? null
+          : RefreshConfiguration.of(storageContext);
+      bottomExtra =
+          (!notFull && sliverFooter!.geometry!.scrollExtent != 0) ||
               (notFull &&
-                  controller!.footerStatus == LoadStatus.noMore &&
-                  !RefreshConfiguration.of(
-                          controller!.position!.context.storageContext)!
-                      .enableLoadingWhenNoData) ||
-              (notFull &&
-                  (RefreshConfiguration.of(
-                              controller!.position!.context.storageContext)
-                          ?.hideFooterWhenNotFull ??
-                      false))
+                  currentController.footerStatus == LoadStatus.noMore &&
+                  !(conf?.enableLoadingWhenNoData ?? false)) ||
+              (notFull && (conf?.hideFooterWhenNotFull ?? false))
           ? 0.0
           : sliverFooter!.layoutExtent;
     }
-    final double topBoundary =
-        position.minScrollExtent - maxOverScrollExtent! - topExtra;
+    final double topBoundary = position.minScrollExtent - maxOver - topExtra;
     final double bottomBoundary =
-        position.maxScrollExtent + maxUnderScrollExtent! + bottomExtra!;
+        position.maxScrollExtent + maxUnder + bottomExtra;
 
     if (scrollPosition.activity is BallisticScrollActivity) {
-      if (topHitBoundary != double.infinity) {
-        if (value < -topHitBoundary! && -topHitBoundary! <= position.pixels) {
+      if (topBoundaryLimit != double.infinity) {
+        if (value < -topBoundaryLimit && -topBoundaryLimit <= position.pixels) {
           // hit top edge
-          return value + topHitBoundary!;
+          return value + topBoundaryLimit;
         }
       }
-      if (bottomHitBoundary != double.infinity) {
-        if (position.pixels < bottomHitBoundary! + position.maxScrollExtent &&
-            bottomHitBoundary! + position.maxScrollExtent < value) {
+      if (bottomBoundaryLimit != double.infinity) {
+        if (position.pixels < bottomBoundaryLimit + position.maxScrollExtent &&
+            bottomBoundaryLimit + position.maxScrollExtent < value) {
           // hit bottom edge
-          return value - bottomHitBoundary! - position.maxScrollExtent;
+          return value - bottomBoundaryLimit - position.maxScrollExtent;
         }
       }
     }
-    if (maxOverScrollExtent != double.infinity &&
+    if (maxOver != double.infinity &&
         value < topBoundary &&
         topBoundary < position.pixels) // hit top edge
       return value - topBoundary;
-    if (maxUnderScrollExtent != double.infinity &&
+    if (maxUnder != double.infinity &&
         position.pixels < bottomBoundary &&
         bottomBoundary < value) {
       // hit bottom edge
@@ -248,11 +275,11 @@ class RefreshPhysics extends ScrollPhysics {
 
     // check user is dragging,it is import,some devices may not bounce with different frame and time,bouncing return the different velocity
     if (scrollPosition.activity is DragScrollActivity) {
-      if (maxOverScrollExtent != double.infinity &&
+      if (maxOver != double.infinity &&
           value < position.pixels &&
           position.pixels <= topBoundary) // underscroll
         return value - position.pixels;
-      if (maxUnderScrollExtent != double.infinity &&
+      if (maxUnder != double.infinity &&
           bottomBoundary <= position.pixels &&
           position.pixels < value) // overscroll
         return value - position.pixels;
@@ -262,10 +289,20 @@ class RefreshPhysics extends ScrollPhysics {
 
   @override
   Simulation? createBallisticSimulation(
-      ScrollMetrics position, double velocity) {
-    // TODO: implement createBallisticSimulation
-    viewportRender ??=
-        findViewport(controller!.position?.context.storageContext);
+    ScrollMetrics position,
+    double velocity,
+  ) {
+    final RefreshController? currentController = controller;
+    final ScrollPhysics? parentPhysics = parent;
+    final RefreshStatus? headerStatus = currentController?.headerMode?.value;
+    if (currentController == null ||
+        parentPhysics == null ||
+        headerStatus == null) {
+      return super.createBallisticSimulation(position, velocity);
+    }
+    viewportRender ??= findViewport(
+      currentController.position?.context.storageContext,
+    );
 
     final bool enablePullDown = viewportRender == null
         ? false
@@ -273,31 +310,28 @@ class RefreshPhysics extends ScrollPhysics {
     final bool enablePullUp = viewportRender == null
         ? false
         : viewportRender!.lastChild is RenderSliverLoading;
-    if (controller!.headerMode!.value == RefreshStatus.twoLeveling) {
+    if (headerStatus == RefreshStatus.twoLeveling) {
       if (velocity < 0.0) {
-        return parent!.createBallisticSimulation(position, velocity);
+        return parentPhysics.createBallisticSimulation(position, velocity);
       }
     } else if (!position.outOfRange) {
       if ((velocity < 0.0 && !enablePullDown) ||
           (velocity > 0 && !enablePullUp)) {
-        return parent!.createBallisticSimulation(position, velocity);
+        return parentPhysics.createBallisticSimulation(position, velocity);
       }
     }
-    if ((position.pixels > 0 &&
-            controller!.headerMode!.value == RefreshStatus.twoLeveling) ||
+    if ((position.pixels > 0 && headerStatus == RefreshStatus.twoLeveling) ||
         position.outOfRange) {
       return BouncingScrollSimulation(
         spring: springDescription ?? spring,
         position: position.pixels,
         // -1.0 avoid stop springing back ,and release gesture
         velocity: velocity * 0.91,
-        // TODO(abarth): We should move this constant closer to the drag end.
         leadingExtent: position.minScrollExtent,
-        trailingExtent:
-            controller!.headerMode!.value == RefreshStatus.twoLeveling
-                ? 0.0
-                : position.maxScrollExtent,
-        tolerance: tolerance,
+        trailingExtent: headerStatus == RefreshStatus.twoLeveling
+            ? 0.0
+            : position.maxScrollExtent,
+        tolerance: toleranceFor(position),
       );
     }
     return super.createBallisticSimulation(position, velocity);
